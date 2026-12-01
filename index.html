@@ -914,15 +914,30 @@ async function send() {
     if (t) t.remove();
     if (!full) addMsg('Entschuldigung, bitte versuchen Sie es erneut.', 'bot');
     else history.push({ role: 'assistant', content: full });
-    // Lead im Dashboard speichern falls vorhanden
+    // Lead direkt zu Supabase speichern (browser → supabase, kein serverless)
     const leadMatch = full.match(/LEAD_DATA:(\{[^}]+\})/s);
     if (leadMatch) {
       try {
         const lead = JSON.parse(leadMatch[1]);
-        await fetch('/api/leads-save', {
+        const gespraech = history
+          .filter(m => !String(m.content).includes('LEAD_DATA:'))
+          .map(m => `${m.role === 'user' ? 'Besucher' : 'Chatfield'}: ${m.content}`)
+          .join('\n');
+        await fetch('https://fajillkxivadlysqhgag.supabase.co/rest/v1/leads', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ lead, messages: history })
+          headers: {
+            'Content-Type': 'application/json',
+            'apikey': 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZhamlpbGt4aXZhZGx5c3FoZ2FnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxMTg5OTksImV4cCI6MjExMTY5NDk5OX0.tYzm73GnmRXcomy024LNYd6Wvs9TKg9yDrXd_d_noUo',
+            'Authorization': 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZhamlpbGt4aXZhZGx5c3FoZ2FnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxMTg5OTksImV4cCI6MjExMTY5NDk5OX0.tYzm73GnmRXcomy024LNYd6Wvs9TKg9yDrXd_d_noUo',
+            'Prefer': 'return=representation'
+          },
+          body: JSON.stringify({
+            kunden_id: null,
+            besucher_name: lead.name || 'Unbekannt',
+            telefon: lead.telefon || '',
+            anliegen: lead.anliegen || '',
+            gespraech
+          })
         });
       } catch(e) { console.log('lead save error', e); }
     }
