@@ -127,8 +127,12 @@
   var history = [], busy = false;
 
   function toggle(){ wrap.classList.toggle("open"); if(wrap.classList.contains("open")) inp.focus(); }
+  function linkify(text){
+    return text.replace(/(https?:\/\/[^\s]+)/g,'<a href="$1" target="_blank" style="color:#3d8ef8;text-decoration:underline;word-break:break-all;">$1</a>');
+  }
   function add(text, who){
-    var d=document.createElement("div"); d.className="b "+(who==="usr"?"usr":"bot"); d.textContent=text;
+    var d=document.createElement("div"); d.className="b "+(who==="usr"?"usr":"bot");
+    if(who==="bot" && text){ d.innerHTML=linkify(text); } else { d.textContent=text; }
     msgs.appendChild(d); msgs.scrollTop=msgs.scrollHeight; return d;
   }
   function typing(){
@@ -159,16 +163,13 @@
           var ev; try{ev=JSON.parse(p);}catch(e){continue;}
           if(ev.type==="content_block_delta"&&ev.delta&&ev.delta.text){
             if(!bubble){ var t=root.getElementById("vxTyping"); if(t)t.remove(); bubble=add("","bot"); }
-            full+=ev.delta.text; bubble.textContent=full; msgs.scrollTop=msgs.scrollHeight;
+            full+=ev.delta.text; bubble.innerHTML=linkify(full); msgs.scrollTop=msgs.scrollHeight;
           }
         }
       }
       var t2=root.getElementById("vxTyping"); if(t2)t2.remove();
       if(!full) add("Entschuldigung, bitte versuchen Sie es erneut.","bot");
-      else {
-        history.push({role:"assistant",content:full});
-        if(bubble){ bubble.innerHTML=full.replace(/(https?:\/\/[^\s]+)/g,'<a href="$1" target="_blank" style="color:#3d8ef8;text-decoration:underline;">$1</a>'); }
-      }
+      else { history.push({role:"assistant",content:full}); }
     }catch(e){
       var t3=root.getElementById("vxTyping"); if(t3)t3.remove();
       add("Verbindungsfehler. Bitte versuchen Sie es erneut oder schreiben Sie an info@voxaro.ch","bot");
