@@ -170,7 +170,33 @@
       }
       var t2=root.getElementById("vxTyping"); if(t2)t2.remove();
       if(!full) add("Entschuldigung, bitte versuchen Sie es erneut.","bot");
-      else { history.push({role:"assistant",content:full}); }
+      else {
+        history.push({role:"assistant",content:full});
+        // Extract and save lead to Supabase (browser-side, same pattern as chatfield website)
+        var leadMatch=full.match(/LEAD_DATA:(\{.*?\})/);
+        if(leadMatch){
+          try{
+            var lead=JSON.parse(leadMatch[1]);
+            var gespraech=history.map(function(m){return m.role+": "+m.content;}).join("\n");
+            fetch("https://fajiilkxivadlysqhgag.supabase.co/rest/v1/leads",{
+              method:"POST",
+              headers:{
+                "Content-Type":"application/json",
+                "apikey":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZhamlpbGt4aXZhZGx5c3FoZ2FnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxMTg5OTksImV4cCI6MjExMTY5NDk5OX0.tYzm73GnmRXcomy024LNYd6Wvs9TKg9yDrXd_d_noUo",
+                "Authorization":"Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZhamlpbGt4aXZhZGx5c3FoZ2FnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxMTg5OTksImV4cCI6MjExMTY5NDk5OX0.tYzm73GnmRXcomy024LNYd6Wvs9TKg9yDrXd_d_noUo",
+                "Prefer":"return=representation"
+              },
+              body:JSON.stringify({
+                kunden_id:"VOXARO_KUNDEN_ID",
+                besucher_name:lead.name||"Unbekannt",
+                telefon:lead.telefon||"",
+                anliegen:lead.anliegen||"",
+                gespraech:gespraech
+              })
+            }).catch(function(){});
+          }catch(e){}
+        }
+      }
     }catch(e){
       var t3=root.getElementById("vxTyping"); if(t3)t3.remove();
       add("Verbindungsfehler. Bitte versuchen Sie es erneut oder schreiben Sie an info@voxaro.ch","bot");
