@@ -16,7 +16,13 @@ PREISE:
 - Professional: CHF 149/Monat + CHF 800 Einrichtung
 - Pilot: 3 KMUs können aktuell kostenlos testen, 30 Tage, kein Vertrag
 
-BRANCHEN: Fitnessstudios, Coiffeure, Garagen, Hotels, Beauty Studios, Fahrschulen`;
+BRANCHEN: Fitnessstudios, Coiffeure, Garagen, Hotels, Beauty Studios, Fahrschulen
+
+LEAD ERFASSEN:
+- Wenn jemand Interesse zeigt, ein Angebot möchte oder den Piloten testen will, frag nach Name und Telefonnummer oder E-Mail.
+- Sobald du Name + Kontakt hast, bestätige: "Danke, [Name]. Wir melden uns bei Ihnen."
+- Füge dann am Ende deiner Antwort exakt diesen Block ein (wird automatisch verarbeitet, nicht sichtbar für den User):
+  LEAD_DATA:{"name":"[Name]","telefon":"[Telefon oder Email]","anliegen":"[Anliegen kurz]"}`;
 
   const response = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
@@ -38,10 +44,40 @@ BRANCHEN: Fitnessstudios, Coiffeure, Garagen, Hotels, Beauty Studios, Fahrschule
   res.setHeader('Cache-Control', 'no-cache');
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
+  let fullText = '';
+
   while (true) {
     const { done, value } = await reader.read();
     if (done) break;
-    res.write(decoder.decode(value));
+    const chunk = decoder.decode(value);
+    const textMatches = chunk.matchAll(/"text":"([^"\\]*(\\.[^"\\]*)*)"/g);
+    for (const m of textMatches) {
+      try { fullText += JSON.parse('"' + m[1] + '"'); } catch {}
+    }
+    res.write(chunk);
   }
+
+  // Lead automatisch speichern wenn LEAD_DATA vorhanden
+  const leadMatch = fullText.match(/LEAD_DATA:(\{.*?\})/);
+  if (leadMatch) {
+    try {
+      const lead = JSON.parse(leadMatch[1]);
+      const messages = req.body.messages || [];
+      await fetch(`${process.env.DASHBOARD_URL}/api/leads`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          kunden_id: null,
+          besucher_name: lead.name,
+          telefon: lead.telefon,
+          anliegen: lead.anliegen,
+          gespraech: messages.map(m => `${m.role}: ${m.content}`).join('\n')
+        })
+      });
+    } catch (e) {
+      console.error('Lead save failed:', e);
+    }
+  }
+
   res.end();
 }
