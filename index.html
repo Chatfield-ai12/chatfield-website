@@ -107,13 +107,21 @@
 }
 </script>
 
-<!-- Google Analytics -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-LZTX8QC9CC"></script>
+
+<!-- Google Analytics – nur laden nach Consent -->
 <script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-  gtag('config', 'G-LZTX8QC9CC');
+  function loadGA() {
+    var s = document.createElement('script');
+    s.async = true;
+    s.src = 'https://www.googletagmanager.com/gtag/js?id=G-LZTX8QC9CC';
+    document.head.appendChild(s);
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    window.gtag = gtag;
+    gtag('js', new Date());
+    gtag('config', 'G-LZTX8QC9CC');
+  }
+  if (localStorage.getItem('cookie_consent') === 'yes') loadGA();
 </script>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -949,6 +957,33 @@ async function send() {
   }
   busy = false;
 }
+</script>
+
+<!-- Cookie Banner -->
+<div id="cookie-banner" style="display:none; position:fixed; bottom:0; left:0; right:0; z-index:99999; background:#1a1f2e; border-top:1px solid #2d3548; padding:16px 24px; display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; font-family:'Inter',sans-serif;">
+  <p style="margin:0; color:#a0aec0; font-size:13px; flex:1; min-width:200px;">
+    Diese Website verwendet Google Analytics zur Analyse des Besucherverhaltens.
+    <a href="#" onclick="document.getElementById('cookie-banner').style.display='none'; return false;" style="color:#3b82f6; margin-left:4px;">Datenschutz</a>
+  </p>
+  <div style="display:flex; gap:10px; flex-shrink:0;">
+    <button onclick="cookieDecline()" style="padding:8px 18px; border-radius:8px; border:1px solid #2d3548; background:transparent; color:#a0aec0; font-size:13px; cursor:pointer;">Ablehnen</button>
+    <button onclick="cookieAccept()" style="padding:8px 18px; border-radius:8px; border:none; background:#3b82f6; color:#fff; font-size:13px; font-weight:600; cursor:pointer;">Akzeptieren</button>
+  </div>
+</div>
+<script>
+  function cookieAccept() {
+    localStorage.setItem('cookie_consent', 'yes');
+    document.getElementById('cookie-banner').style.display = 'none';
+    loadGA();
+  }
+  function cookieDecline() {
+    localStorage.setItem('cookie_consent', 'no');
+    document.getElementById('cookie-banner').style.display = 'none';
+  }
+  // Banner anzeigen wenn noch kein Consent
+  if (!localStorage.getItem('cookie_consent')) {
+    document.getElementById('cookie-banner').style.display = 'flex';
+  }
 </script>
 </body>
 </html>
