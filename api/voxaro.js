@@ -32,6 +32,10 @@ KONTAKT:
 - Telefon: +41 44 505 30 44
 - E-Mail: info@voxaro.ch
 - Website: www.voxaro.ch
+- Kontaktformular: https://voxaro.ch/kontakt
+
+KONTAKTFORMULAR:
+- Wenn ein Besucher Kontakt aufnehmen möchte, ein Angebot wünscht oder eine Anfrage stellen will, weise ihn IMMER auf das Kontaktformular hin: "Hier können Sie uns direkt kontaktieren: https://voxaro.ch/kontakt"
 
 ERREICHBARKEIT:
 - voxaro hat keine festen Öffnungszeiten. In der Regel wird bei Anfragen ein Rückruf durch das zuständige Teammitglied arrangiert.
