@@ -184,6 +184,12 @@
   root.getElementById("vxSend").addEventListener("click",function(){send();});
   inp.addEventListener("keydown",function(e){ if(e.key==="Enter") send(); });
   root.getElementById("vxChips").addEventListener("click",function(e){
-    if(e.target.classList.contains("chip")) send(e.target.textContent);
+    if(e.target.classList.contains("chip")){
+      if(e.target.textContent.trim()==="Kontakt"){
+        window.open("https://voxaro.ch/kontakt","_blank");
+      } else {
+        send(e.target.textContent);
+      }
+    }
   });
 })();
