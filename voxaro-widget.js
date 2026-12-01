@@ -165,7 +165,10 @@
       }
       var t2=root.getElementById("vxTyping"); if(t2)t2.remove();
       if(!full) add("Entschuldigung, bitte versuchen Sie es erneut.","bot");
-      else history.push({role:"assistant",content:full});
+      else {
+        history.push({role:"assistant",content:full});
+        if(bubble){ bubble.innerHTML=full.replace(/(https?:\/\/[^\s]+)/g,'<a href="$1" target="_blank" style="color:#3d8ef8;text-decoration:underline;">$1</a>'); }
+      }
     }catch(e){
       var t3=root.getElementById("vxTyping"); if(t3)t3.remove();
       add("Verbindungsfehler. Bitte versuchen Sie es erneut oder schreiben Sie an info@voxaro.ch","bot");
