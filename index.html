@@ -923,7 +923,7 @@ async function send() {
           .filter(m => !String(m.content).includes('LEAD_DATA:'))
           .map(m => `${m.role === 'user' ? 'Besucher' : 'Chatfield'}: ${m.content}`)
           .join('\n');
-        await fetch('https://fajillkxivadlysqhgag.supabase.co/rest/v1/leads', {
+        await fetch('https://fajiilkxivadlysqhgag.supabase.co/rest/v1/leads', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
