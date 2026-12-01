@@ -8,14 +8,21 @@ export default async function handler(req, res) {
   try {
     const { lead, messages } = req.body;
     const gespraech = (messages || [])
-      .filter(m => !m.content.includes('LEAD_DATA:'))
+      .filter(m => !String(m.content).includes('LEAD_DATA:'))
       .map(m => `${m.role === 'user' ? 'Besucher' : 'Chatfield'}: ${m.content}`)
       .join('\n');
 
-    const dashboardUrl = process.env.DASHBOARD_URL || 'https://dashboard.chatfield-ai.ch';
-    const response = await fetch(`${dashboardUrl}/api/leads`, {
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const supabaseKey = process.env.SUPABASE_SERVICE_KEY;
+
+    const response = await fetch(`${supabaseUrl}/rest/v1/leads`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'apikey': supabaseKey,
+        'Authorization': `Bearer ${supabaseKey}`,
+        'Prefer': 'return=representation'
+      },
       body: JSON.stringify({
         kunden_id: null,
         besucher_name: lead.name || 'Unbekannt',
@@ -27,13 +34,14 @@ export default async function handler(req, res) {
 
     if (!response.ok) {
       const err = await response.text();
-      console.error('Dashboard error:', err);
-      return res.status(500).json({ error: 'Dashboard save failed', detail: err });
+      console.error('Supabase error:', err);
+      return res.status(500).json({ error: err });
     }
 
-    return res.status(200).json({ ok: true });
+    const data = await response.json();
+    return res.status(200).json({ ok: true, id: data[0]?.id });
   } catch (e) {
-    console.error('leads-save error:', e);
+    console.error('leads-save error:', e.message);
     return res.status(500).json({ error: e.message });
   }
 }
