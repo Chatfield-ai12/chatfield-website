@@ -902,7 +902,9 @@ async function send() {
             bubble = addMsg('', 'bot').querySelector('.bubble-bot');
           }
           full += ev.delta.text;
-          bubble.innerHTML = esc(full);
+          // LEAD_DATA verstecken — nicht im Chat anzeigen
+          const display = full.replace(/\s*LEAD_DATA:\{.*?\}/gs, '').trim();
+          bubble.innerHTML = esc(display);
           msgsEl.scrollTop = msgsEl.scrollHeight;
         }
       }
@@ -912,6 +914,18 @@ async function send() {
     if (t) t.remove();
     if (!full) addMsg('Entschuldigung, bitte versuchen Sie es erneut.', 'bot');
     else history.push({ role: 'assistant', content: full });
+    // Lead im Dashboard speichern falls vorhanden
+    const leadMatch = full.match(/LEAD_DATA:(\{[^}]+\})/s);
+    if (leadMatch) {
+      try {
+        const lead = JSON.parse(leadMatch[1]);
+        await fetch('/api/leads-save', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ lead, messages: history })
+        });
+      } catch(e) { console.log('lead save error', e); }
+    }
 
   } catch(e) {
     const t = document.getElementById('typing');
