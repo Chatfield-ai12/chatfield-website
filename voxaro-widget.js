@@ -67,6 +67,7 @@
     '.msgs::-webkit-scrollbar{width:3px;}.msgs::-webkit-scrollbar-thumb{background:rgba(61,142,248,.2);border-radius:3px;}' +
     '.b{font-size:13.5px;line-height:1.6;padding:11px 15px;max-width:82%;white-space:pre-wrap;word-wrap:break-word;letter-spacing:.01px;}' +
     '.bot{align-self:flex-start;background:#0d1e30;border:1px solid rgba(61,142,248,.12);border-radius:2px 16px 16px 16px;color:#cbd5e1;}' +
+    '.bot a{color:#3d8ef8;text-decoration:underline;pointer-events:all;cursor:pointer;}' +
     '.usr{align-self:flex-end;background:' + A + ';color:#fff;border-radius:16px 2px 16px 16px;border:none;}' +
     '.typing{display:flex;gap:5px;align-items:center;padding:4px 2px;}' +
     '.typing span{width:5px;height:5px;border-radius:50%;background:rgba(61,142,248,.5);animation:vxb 1.2s infinite;}' +
