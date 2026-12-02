@@ -125,9 +125,10 @@
   var wrap = root.getElementById("wrap");
   var msgs = root.getElementById("vxMsgs");
   var inp = root.getElementById("vxInp");
-  var history = [], busy = false;
+  var history = [], busy = false, leadSent = false;
 
   function toggle(){ wrap.classList.toggle("open"); if(wrap.classList.contains("open")) inp.focus(); }
+  function stripLead(text){ return text.replace(/\s*LEAD_DATA:[\s\S]*$/,"").trim(); }
   function linkify(text){
     return text.replace(/(https?:\/\/[^\s]+)/g,'<a href="$1" target="_blank" style="color:#3d8ef8;text-decoration:underline;word-break:break-all;">$1</a>');
   }
@@ -164,7 +165,7 @@
           var ev; try{ev=JSON.parse(p);}catch(e){continue;}
           if(ev.type==="content_block_delta"&&ev.delta&&ev.delta.text){
             if(!bubble){ var t=root.getElementById("vxTyping"); if(t)t.remove(); bubble=add("","bot"); }
-            full+=ev.delta.text; bubble.innerHTML=linkify(full); msgs.scrollTop=msgs.scrollHeight;
+            full+=ev.delta.text; bubble.innerHTML=linkify(stripLead(full)); msgs.scrollTop=msgs.scrollHeight;
           }
         }
       }
@@ -173,7 +174,8 @@
       else {
         history.push({role:"assistant",content:full});
         var leadMatch=full.match(/LEAD_DATA:(\{.*?\})/);
-        if(leadMatch){
+        if(leadMatch && !leadSent){
+          leadSent=true;
           try{
             var lead=JSON.parse(leadMatch[1]);
             var gespraech=history.map(function(m){return m.role+": "+m.content;}).join("\n");
