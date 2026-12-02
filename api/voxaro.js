@@ -64,10 +64,63 @@ ABLAUF:
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
 
+  let full = '';   // full assistant text, accumulated for lead extraction
+  let buf = '';    // SSE line buffer
+
   while (true) {
     const { done, value } = await reader.read();
     if (done) break;
-    res.write(decoder.decode(value));
+    const chunk = decoder.decode(value, { stream: true });
+    res.write(chunk); // pass the stream through unchanged (chat stays identical)
+    buf += chunk;
+    const lines = buf.split('\n');
+    buf = lines.pop();
+    for (const line of lines) {
+      const t = line.trim();
+      if (t.indexOf('data:') !== 0) continue;
+      const p = t.slice(5).trim();
+      if (!p || p === '[DONE]') continue;
+      let ev; try { ev = JSON.parse(p); } catch (e) { continue; }
+      if (ev.type === 'content_block_delta' && ev.delta && typeof ev.delta.text === 'string') {
+        full += ev.delta.text;
+      }
+    }
+  }
+
+  // Server-side lead capture: parse LEAD_DATA from the response and save it
+  // (service_role key bypasses RLS; attributes the lead to the Voxaro customer)
+  try {
+    const m = full.match(/LEAD_DATA:(\{[\s\S]*?\})/);
+    if (m) {
+      const lead = JSON.parse(m[1]);
+      if (lead && (lead.telefon || lead.name)) {
+        const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+        const supabaseKey = process.env.SUPABASE_SERVICE_KEY;
+        const cleanResp = full.replace(/\s*LEAD_DATA:[\s\S]*$/, '').trim();
+        const gespraech = [...messages
+          .filter(x => !String(x.content).includes('LEAD_DATA:'))
+          .map(x => `${x.role === 'user' ? 'Besucher' : 'Voxaro'}: ${x.content}`),
+          'Voxaro: ' + cleanResp].join('\n');
+        await fetch(`${supabaseUrl}/rest/v1/leads`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'apikey': supabaseKey,
+            'Authorization': `Bearer ${supabaseKey}`,
+            'Prefer': 'return=minimal'
+          },
+          body: JSON.stringify({
+            kunden_id: 'd8d9a164-c813-46ac-9a90-3fdd986cb1e5',
+            besucher_name: lead.name || 'Unbekannt',
+            telefon: lead.telefon || '',
+            anliegen: lead.anliegen || '',
+            gespraech
+          })
+        });
+      }
+    }
+  } catch (e) {
+    console.error('voxaro lead-save error:', e.message);
   }
 
   res.end();
