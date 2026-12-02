@@ -1,5 +1,7 @@
 /* Chatfield: Scroll-Fix (Lenis) + rote "1" am Chat-Button */
 (function () {
+  var BADGE_AKTIV = false; // rote "1" am Chat-Button: später auf true stellen
+
   function seen() { try { return sessionStorage.getItem('vxBadgeSeen') === '1'; } catch (e) { return false; } }
   function markSeen() { try { sessionStorage.setItem('vxBadgeSeen', '1'); } catch (e) {} }
 
@@ -13,7 +15,7 @@
     // 2) Rote "1" am Chat-Button, bis der Chat einmal geöffnet wurde
     var sr = host.shadowRoot;
     var fab = sr.getElementById('vxFab');
-    if (!fab || seen()) return true;
+    if (!BADGE_AKTIV || !fab || seen()) return true;
 
     var st = document.createElement('style');
     st.textContent =
