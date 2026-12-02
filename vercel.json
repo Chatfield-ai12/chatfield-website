@@ -1,18 +1,51 @@
 {
   "rewrites": [
-    { "source": "/zahnarzt-demo", "destination": "/zahnarzt-demo.html" },
-    { "source": "/fitness-demo", "destination": "/fitness-demo.html" },
-    { "source": "/hotel-demo", "destination": "/hotel-demo.html" },
-    { "source": "/garage-demo", "destination": "/garage-demo.html" },
-    { "source": "/sbw", "destination": "/sbw.html" },
-    { "source": "/hasler-demo", "destination": "/hasler-demo.html" },
-    { "source": "/voxaro-demo", "destination": "/voxaro-kolleg-demo.html" }
+    {
+      "source": "/zahnarzt-demo",
+      "destination": "/zahnarzt-demo.html"
+    },
+    {
+      "source": "/fitness-demo",
+      "destination": "/fitness-demo.html"
+    },
+    {
+      "source": "/hotel-demo",
+      "destination": "/hotel-demo.html"
+    },
+    {
+      "source": "/garage-demo",
+      "destination": "/garage-demo.html"
+    },
+    {
+      "source": "/sbw",
+      "destination": "/sbw.html"
+    },
+    {
+      "source": "/hasler-demo",
+      "destination": "/hasler-demo.html"
+    },
+    {
+      "source": "/voxaro-demo",
+      "destination": "/voxaro-kolleg-demo.html"
+    }
   ],
   "headers": [
     {
-      "source": "/(voxaro-widget|voxaro-widget-v2).js",
+      "source": "/(voxaro-widget|voxaro-widget-v2|voxaro-fix).js",
       "headers": [
-        { "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/voxaro-fix.js",
+      "headers": [
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
+        }
       ]
     }
   ]
