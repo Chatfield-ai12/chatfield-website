@@ -187,7 +187,7 @@
                 "Prefer":"return=representation"
               },
               body:JSON.stringify({
-                kunden_id:"VOXARO_KUNDEN_ID",
+                kunden_id:"d8d9a164-c813-46ac-9a90-3fdd986cb1e5",
                 besucher_name:lead.name||"Unbekannt",
                 telefon:lead.telefon||"",
                 anliegen:lead.anliegen||"",
