@@ -179,21 +179,13 @@
           leadSent=true;
           try{
             var lead=JSON.parse(leadMatch[1]);
-            var gespraech=history.map(function(m){return m.role+": "+m.content;}).join("\n");
-            fetch("https://fajiilkxivadlysqhgag.supabase.co/rest/v1/leads",{
+            fetch("https://chatfield-ai.ch/api/leads-save",{
               method:"POST",
-              headers:{
-                "Content-Type":"application/json",
-                "apikey":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZhamlpbGt4aXZhZGx5c3FoZ2FnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxMTg5OTksImV4cCI6MjExMTY5NDk5OX0.tYzm73GnmRXcomy024LNYd6Wvs9TKg9yDrXd_d_noUo",
-                "Authorization":"Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZhamlpbGt4aXZhZGx5c3FoZ2FnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxMTg5OTksImV4cCI6MjExMTY5NDk5OX0.tYzm73GnmRXcomy024LNYd6Wvs9TKg9yDrXd_d_noUo",
-                "Prefer":"return=representation"
-              },
+              headers:{"Content-Type":"application/json"},
               body:JSON.stringify({
-                kunden_id:"d8d9a164-c813-46ac-9a90-3fdd986cb1e5",
-                besucher_name:lead.name||"Unbekannt",
-                telefon:lead.telefon||"",
-                anliegen:lead.anliegen||"",
-                gespraech:gespraech
+                lead:lead,
+                messages:history,
+                kunden_id:"d8d9a164-c813-46ac-9a90-3fdd986cb1e5"
               })
             }).catch(function(){});
           }catch(e){}

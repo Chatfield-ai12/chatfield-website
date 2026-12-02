@@ -6,7 +6,7 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).end();
 
   try {
-    const { lead, messages } = req.body;
+    const { lead, messages, kunden_id } = req.body;
     const gespraech = (messages || [])
       .filter(m => !String(m.content).includes('LEAD_DATA:'))
       .map(m => `${m.role === 'user' ? 'Besucher' : 'Chatfield'}: ${m.content}`)
@@ -24,7 +24,7 @@ export default async function handler(req, res) {
         'Prefer': 'return=representation'
       },
       body: JSON.stringify({
-        kunden_id: null,
+        kunden_id: kunden_id || null,
         besucher_name: lead.name || 'Unbekannt',
         telefon: lead.telefon || '',
         anliegen: lead.anliegen || '',
