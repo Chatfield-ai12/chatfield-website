@@ -65,7 +65,9 @@ KONTAKT UND LEADS - WICHTIGSTE REGELN:
 - Fragt jemand nach Telefonnummer oder E-Mail von voxaro: nenne +41 44 505 30 44 und info@voxaro.ch.
 - Hast du Name und Telefonnummer oder E-Mail: bestätige kurz ("Vielen Dank, [Name]. Das Team meldet sich in Kürze bei Ihnen.") und füge am ENDE exakt diesen Block ein (wird automatisch verarbeitet, der Besucher sieht ihn nicht):
   LEAD_DATA:{"name":"[Name]","telefon":"[Telefon oder Email]","anliegen":"[Anliegen in 2-4 Worten, z.B. Website, Voice Agent]"}
-- Ohne Telefonnummer oder E-Mail niemals einen LEAD_DATA-Block ausgeben.`;
+- Ohne Telefonnummer oder E-Mail niemals einen LEAD_DATA-Block ausgeben.
+- Jedes Mal, wenn du "Möchten Sie, dass voxaro Sie kontaktiert?" fragst, füge ganz am ENDE exakt diesen Block an (wird automatisch verarbeitet, der Besucher sieht ihn nicht):
+  INTEREST:{"anliegen":"[Thema in 2-4 Worten, z.B. Preis Website, Preis Voice Agent]"}`;
 
   const messages = req.body.messages || [];
 
@@ -92,11 +94,16 @@ KONTAKT UND LEADS - WICHTIGSTE REGELN:
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
 
-  let full = '';      // full assistant text incl. LEAD_DATA
-  let emitted = 0;    // chars of clean (LEAD_DATA-free) text already sent to client
+  let full = '';      // full assistant text incl. hidden markers
+  let emitted = 0;    // chars of clean (marker-free) text already sent to client
   let buf = '';       // SSE line buffer
 
-  const cleanLen = () => { const i = full.indexOf('LEAD_DATA'); return i === -1 ? full.length : i; };
+  // Hidden markers the visitor must never see: LEAD_DATA (with contact) and INTEREST (anonymous interest)
+  const markerAt = () => {
+    const idx = ['LEAD_DATA', 'INTEREST:'].map(m => full.indexOf(m)).filter(i => i !== -1);
+    return idx.length ? Math.min(...idx) : -1;
+  };
+  const cleanLen = () => { const i = markerAt(); return i === -1 ? full.length : i; };
   const sendDelta = (text) => {
     if (!text) return;
     res.write('data: ' + JSON.stringify({ type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text } }) + '\n\n');
@@ -116,9 +123,8 @@ KONTAKT UND LEADS - WICHTIGSTE REGELN:
       let ev; try { ev = JSON.parse(p); } catch (e) { continue; }
       if (ev.type === 'content_block_delta' && ev.delta && typeof ev.delta.text === 'string') {
         full += ev.delta.text;
-        // hold back the last 9 chars until we know they are not the start of "LEAD_DATA"
-        const hasLead = full.indexOf('LEAD_DATA') !== -1;
-        const goal = Math.min(cleanLen(), hasLead ? cleanLen() : Math.max(0, full.length - 9));
+        // hold back the last 9 chars until we know they are not the start of a marker
+        const goal = markerAt() !== -1 ? cleanLen() : Math.max(0, full.length - 9);
         if (goal > emitted) { sendDelta(full.slice(emitted, goal)); emitted = goal; }
       }
     }
@@ -127,38 +133,62 @@ KONTAKT UND LEADS - WICHTIGSTE REGELN:
   const finalClean = cleanLen();
   if (finalClean > emitted) { sendDelta(full.slice(emitted, finalClean)); emitted = finalClean; }
 
-  // Server-side lead capture: parse LEAD_DATA from the response and save it
-  // (service_role key bypasses RLS; attributes the lead to the Voxaro customer)
+  // ---- Leads speichern (service_role, Kunde Voxaro) ----
+  const KUNDEN_ID = 'd8d9a164-c813-46ac-9a90-3fdd986cb1e5';
+  const SB_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const SB_KEY = process.env.SUPABASE_SERVICE_KEY;
+  const sb = (path, opts = {}) => fetch(`${SB_URL}/rest/v1/${path}`, {
+    ...opts,
+    headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, Prefer: 'return=minimal', ...(opts.headers || {}) }
+  });
+  const cleanResp = full.slice(0, cleanLen()).trim();
+  const gespraech = [...messages
+    .filter(x => !/LEAD_DATA:|INTEREST:/.test(String(x.content)))
+    .map(x => `${x.role === 'user' ? 'Besucher' : 'Voxaro'}: ${x.content}`),
+    'Voxaro: ' + cleanResp].join('\n');
+  // Erkennungsmerkmal des Gesprächs: erste Besucher-Nachricht (für das Ersetzen des Anonym-Eintrags)
+  const ersteFrage = String((messages.find(x => x.role === 'user') || {}).content || '')
+    .split(/[*%_,()\\\n]/)[0].slice(0, 60).trim();
+
   try {
-    const m = full.match(/LEAD_DATA:(\{[\s\S]*?\})/);
-    if (m) {
-      const lead = JSON.parse(m[1]);
+    const leadMatch = full.match(/LEAD_DATA:(\{[\s\S]*?\})/);
+    const interestMatch = full.match(/INTEREST:(\{[\s\S]*?\})/);
+
+    if (leadMatch) {
+      const lead = JSON.parse(leadMatch[1]);
       const kontakt = String((lead && lead.telefon) || '');
       // Nur echte Leads: Telefonnummer (mind. 6 Ziffern) oder E-Mail
       if (kontakt.includes('@') || (kontakt.match(/\d/g) || []).length >= 6) {
-        const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-        const supabaseKey = process.env.SUPABASE_SERVICE_KEY;
-        const cleanResp = full.replace(/\s*LEAD_DATA:[\s\S]*$/, '').trim();
-        const gespraech = [...messages
-          .filter(x => !String(x.content).includes('LEAD_DATA:'))
-          .map(x => `${x.role === 'user' ? 'Besucher' : 'Voxaro'}: ${x.content}`),
-          'Voxaro: ' + cleanResp].join('\n');
-        await fetch(`${supabaseUrl}/rest/v1/leads`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'apikey': supabaseKey,
-            'Authorization': `Bearer ${supabaseKey}`,
-            'Prefer': 'return=minimal'
-          },
-          body: JSON.stringify({
-            kunden_id: 'd8d9a164-c813-46ac-9a90-3fdd986cb1e5',
-            besucher_name: lead.name || 'Unbekannt',
-            telefon: lead.telefon || '',
-            anliegen: lead.anliegen || '',
-            gespraech
-          })
-        });
+        // Anonym-Eintrag aus demselben Gespräch entfernen, er wird durch den echten Lead ersetzt
+        if (ersteFrage.length >= 3) {
+          const seit = new Date(Date.now() - 3 * 3600 * 1000).toISOString();
+          const del = await sb(`leads?kunden_id=eq.${KUNDEN_ID}&besucher_name=eq.Anonym&erstellt_am=gte.${encodeURIComponent(seit)}` +
+            `&gespraech=like.${encodeURIComponent('*Besucher: ' + ersteFrage + '*')}`, { method: 'DELETE' });
+          if (!del.ok) console.error('voxaro anon-replace error:', del.status, await del.text());
+        }
+        const ins = await sb('leads', { method: 'POST', body: JSON.stringify({
+          kunden_id: KUNDEN_ID,
+          besucher_name: lead.name || 'Unbekannt',
+          telefon: kontakt,
+          anliegen: lead.anliegen || '',
+          gespraech
+        }) });
+        if (!ins.ok) console.error('voxaro lead-save error:', ins.status, await ins.text());
+      }
+    } else if (interestMatch) {
+      // Interesse ohne Kontaktdaten: einmal pro Gespräch als "Anonym" erfassen
+      const schonErfasst = messages.some(x => x.role === 'assistant' && /kontaktiert\?/i.test(String(x.content)));
+      if (!schonErfasst) {
+        let anliegen = '';
+        try { anliegen = JSON.parse(interestMatch[1]).anliegen || ''; } catch (e) {}
+        const ins = await sb('leads', { method: 'POST', body: JSON.stringify({
+          kunden_id: KUNDEN_ID,
+          besucher_name: 'Anonym',
+          telefon: '',
+          anliegen,
+          gespraech
+        }) });
+        if (!ins.ok) console.error('voxaro anon-save error:', ins.status, await ins.text());
       }
     }
   } catch (e) {
