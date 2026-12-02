@@ -37,7 +37,11 @@ LEAD ERFASSEN:
 ABLAUF:
 1. Besucher schildert Interesse oder Frage.
 2. Du beantwortest kurz und fragst nach Name + Kontakt.
-3. Du erfasst die Daten und bestätigst.`;
+3. Du erfasst die Daten und bestätigst.
+
+AKTIV EINLADEN:
+- Sobald ein Besucher echtes Interesse zeigt (Angebot, Preis, Projekt, Zusammenarbeit), lade ihn freundlich und direkt ein, seine Daten hier im Chat zu hinterlassen. Beispiel: "Gerne bereiten wir Ihnen ein unverbindliches Angebot vor. Darf ich kurz Ihren Namen und Ihre Telefonnummer notieren? Dann meldet sich Voxaro bei Ihnen."
+- Mache spürbar, dass das direkt hier geht und nur wenige Sekunden dauert. Dränge aber nicht und frage höchstens einmal pro Antwort nach.`;
 
   const messages = req.body.messages || [];
 
@@ -64,15 +68,20 @@ ABLAUF:
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
 
-  let full = '';   // full assistant text, accumulated for lead extraction
-  let buf = '';    // SSE line buffer
+  let full = '';      // full assistant text incl. LEAD_DATA
+  let emitted = 0;    // chars of clean (LEAD_DATA-free) text already sent to client
+  let buf = '';       // SSE line buffer
+
+  const cleanLen = () => { const i = full.indexOf('LEAD_DATA'); return i === -1 ? full.length : i; };
+  const sendDelta = (text) => {
+    if (!text) return;
+    res.write('data: ' + JSON.stringify({ type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text } }) + '\n\n');
+  };
 
   while (true) {
     const { done, value } = await reader.read();
     if (done) break;
-    const chunk = decoder.decode(value, { stream: true });
-    res.write(chunk); // pass the stream through unchanged (chat stays identical)
-    buf += chunk;
+    buf += decoder.decode(value, { stream: true });
     const lines = buf.split('\n');
     buf = lines.pop();
     for (const line of lines) {
@@ -83,9 +92,16 @@ ABLAUF:
       let ev; try { ev = JSON.parse(p); } catch (e) { continue; }
       if (ev.type === 'content_block_delta' && ev.delta && typeof ev.delta.text === 'string') {
         full += ev.delta.text;
+        // hold back the last 9 chars until we know they are not the start of "LEAD_DATA"
+        const hasLead = full.indexOf('LEAD_DATA') !== -1;
+        const goal = Math.min(cleanLen(), hasLead ? cleanLen() : Math.max(0, full.length - 9));
+        if (goal > emitted) { sendDelta(full.slice(emitted, goal)); emitted = goal; }
       }
     }
   }
+  // flush any remaining clean text
+  const finalClean = cleanLen();
+  if (finalClean > emitted) { sendDelta(full.slice(emitted, finalClean)); emitted = finalClean; }
 
   // Server-side lead capture: parse LEAD_DATA from the response and save it
   // (service_role key bypasses RLS; attributes the lead to the Voxaro customer)
@@ -123,5 +139,6 @@ ABLAUF:
     console.error('voxaro lead-save error:', e.message);
   }
 
+  res.write('data: [DONE]\n\n');
   res.end();
 }
