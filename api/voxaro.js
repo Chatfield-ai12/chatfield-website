@@ -111,7 +111,9 @@ AKTIV EINLADEN:
     const m = full.match(/LEAD_DATA:(\{[\s\S]*?\})/);
     if (m) {
       const lead = JSON.parse(m[1]);
-      if (lead && (lead.telefon || lead.name)) {
+      const kontakt = String((lead && lead.telefon) || '');
+      // Nur echte Leads: Telefonnummer (mind. 6 Ziffern) oder E-Mail
+      if (kontakt.includes('@') || (kontakt.match(/\d/g) || []).length >= 6) {
         const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
         const supabaseKey = process.env.SUPABASE_SERVICE_KEY;
         const cleanResp = full.replace(/\s*LEAD_DATA:[\s\S]*$/, '').trim();

@@ -22,10 +22,8 @@ LEAD TRACKING — WICHTIG:
 Beim JEDER Antwort bei der jemand Interesse zeigt, nach Preisen fragt, Kontakt wünscht, oder den Piloten testen will:
 1. Frag einmal nach Name und Telefon/Email (nur wenn noch nicht bekannt)
 2. Sobald du Kontaktdaten hast: bestätige kurz und füge am Ende deiner Antwort diesen Block ein:
-   LEAD_DATA:{"name":"[Name oder 'Unbekannt']","telefon":"[Telefon/Email oder '']","anliegen":"[Thema: Preis/Pilot/Integration/Allgemein]"}
-
-Wenn jemand nur eine Frage stellt ohne Kontakt zu geben, trotzdem tracken mit:
-LEAD_DATA:{"name":"Anonym","telefon":"","anliegen":"[Thema der Frage]"}
+   LEAD_DATA:{"name":"[Name]","telefon":"[Telefon oder Email]","anliegen":"[Thema: Preis/Pilot/Integration/Allgemein]"}
+3. Den LEAD_DATA-Block NUR ausgeben, wenn der Besucher eine Telefonnummer oder E-Mail genannt hat. Bei reinen Fragen ohne Kontaktdaten KEINEN LEAD_DATA-Block.
 
 KONTAKT:
 - Wenn jemand explizit Kontakt aufnehmen will: "Schreiben Sie uns an lev@chatfield-ai.ch oder nutzen Sie das Formular: https://chatfield-ai.ch/kontakt"
@@ -72,6 +70,9 @@ INTEGRATION:
   if (leadMatch) {
     try {
       const lead = JSON.parse(leadMatch[1]);
+      // Nur echte Leads speichern: Telefonnummer (mind. 6 Ziffern) oder E-Mail muss da sein
+      const kontakt = String(lead.telefon || '');
+      if (!(kontakt.includes('@') || (kontakt.match(/\d/g) || []).length >= 6)) throw new Error('skip: kein Kontakt');
       const messages = req.body.messages || [];
       await fetch(`${process.env.DASHBOARD_URL}/api/leads`, {
         method: 'POST',
@@ -85,7 +86,7 @@ INTEGRATION:
         })
       });
     } catch (e) {
-      console.error('Lead save failed:', e);
+      if (!String(e.message).startsWith('skip')) console.error('Lead save failed:', e);
     }
   }
 

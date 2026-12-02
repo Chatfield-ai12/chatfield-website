@@ -7,6 +7,10 @@ export default async function handler(req, res) {
 
   try {
     const { lead, messages, kunden_id } = req.body;
+    const kontakt = String((lead && lead.telefon) || '');
+    if (!(kontakt.includes('@') || (kontakt.match(/\d/g) || []).length >= 6)) {
+      return res.status(200).json({ ok: false, skipped: 'kein Kontakt' });
+    }
     const gespraech = (messages || [])
       .filter(m => !String(m.content).includes('LEAD_DATA:'))
       .map(m => `${m.role === 'user' ? 'Besucher' : 'Chatfield'}: ${m.content}`)
