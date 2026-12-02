@@ -103,7 +103,7 @@ KONTAKT UND LEADS - WICHTIGSTE REGELN:
     const idx = ['LEAD_DATA', 'INTEREST:'].map(m => full.indexOf(m)).filter(i => i !== -1);
     return idx.length ? Math.min(...idx) : -1;
   };
-  const cleanLen = () => { const i = markerAt(); return i === -1 ? full.length : i; };
+  const cleanLen = () => { const i = markerAt(); return i === -1 ? full.length : full.slice(0, i).replace(/\s+$/, '').length; };
   const sendDelta = (text) => {
     if (!text) return;
     res.write('data: ' + JSON.stringify({ type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text } }) + '\n\n');
