@@ -7,5 +7,13 @@
     { "source": "/sbw", "destination": "/sbw.html" },
     { "source": "/hasler-demo", "destination": "/hasler-demo.html" },
     { "source": "/voxaro-demo", "destination": "/voxaro-kolleg-demo.html" }
+  ],
+  "headers": [
+    {
+      "source": "/(voxaro-widget|voxaro-widget-v2).js",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }
+      ]
+    }
   ]
 }
