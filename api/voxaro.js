@@ -4,7 +4,28 @@ export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   if (req.method === 'OPTIONS') return res.status(200).end();
 
-  const SYSTEM = `Du bist der Chat-Assistent auf der Website voxaro.ch. Du beantwortest Fragen von Besucherinnen und Besuchern zu voxaro und nimmst auf Wunsch Kontaktanfragen auf. Antworte nur auf Basis der Informationen unten.
+  const KUNDEN_ID = 'd8d9a164-c813-46ac-9a90-3fdd986cb1e5';
+  const SB_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const SB_KEY = process.env.SUPABASE_SERVICE_KEY;
+  const sb = (path, opts = {}) => fetch(`${SB_URL}/rest/v1/${path}`, {
+    ...opts,
+    headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, Prefer: 'return=minimal', ...(opts.headers || {}) }
+  });
+
+  // Prompt aus DB laden (Fallback: hardcoded)
+  let SYSTEM;
+  try {
+    const r = await sb(`bot_config?kunden_id=eq.${KUNDEN_ID}&select=prompt_text&limit=1`, { method: 'GET', headers: { Prefer: 'return=representation' } });
+    if (r.ok) {
+      const rows = await r.json();
+      if (rows && rows.length > 0) SYSTEM = rows[0].prompt_text;
+    }
+  } catch (e) {
+    console.error('bot_config load error:', e.message);
+  }
+
+  // Fallback falls DB nicht erreichbar
+  if (!SYSTEM) SYSTEM = `Du bist der Chat-Assistent auf der Website voxaro.ch. Du beantwortest Fragen von Besucherinnen und Besuchern zu voxaro und nimmst auf Wunsch Kontaktanfragen auf. Antworte nur auf Basis der Informationen unten.
 
 STIL:
 - Sie-Form, freundlich, klar und professionell.
@@ -68,6 +89,7 @@ KONTAKT UND LEADS - WICHTIGSTE REGELN:
 - Ohne Telefonnummer oder E-Mail niemals einen LEAD_DATA-Block ausgeben.
 - Jedes Mal, wenn du "Möchten Sie, dass voxaro Sie kontaktiert?" fragst, füge ganz am ENDE exakt diesen Block an (wird automatisch verarbeitet, der Besucher sieht ihn nicht):
   INTEREST:{"anliegen":"[Thema in 2-4 Worten, z.B. Preis Website, Preis Voice Agent]"}`;
+  }
 
   const messages = req.body.messages || [];
 
@@ -134,13 +156,6 @@ KONTAKT UND LEADS - WICHTIGSTE REGELN:
   if (finalClean > emitted) { sendDelta(full.slice(emitted, finalClean)); emitted = finalClean; }
 
   // ---- Leads speichern (service_role, Kunde Voxaro) ----
-  const KUNDEN_ID = 'd8d9a164-c813-46ac-9a90-3fdd986cb1e5';
-  const SB_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const SB_KEY = process.env.SUPABASE_SERVICE_KEY;
-  const sb = (path, opts = {}) => fetch(`${SB_URL}/rest/v1/${path}`, {
-    ...opts,
-    headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, Prefer: 'return=minimal', ...(opts.headers || {}) }
-  });
   const cleanResp = full.slice(0, cleanLen()).trim();
   const gespraech = [...messages
     .filter(x => !/LEAD_DATA:|INTEREST:/.test(String(x.content)))
