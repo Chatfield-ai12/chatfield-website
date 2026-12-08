@@ -90,7 +90,10 @@ KONTAKT UND LEADS - WICHTIGSTE REGELN:
 - Jedes Mal, wenn du "Möchten Sie, dass voxaro Sie kontaktiert?" fragst, füge ganz am ENDE exakt diesen Block an (wird automatisch verarbeitet, der Besucher sieht ihn nicht):
   INTEREST:{"anliegen":"[Thema in 2-4 Worten, z.B. Preis Website, Preis Voice Agent]"}`;
 
-  const messages = req.body.messages || [];
+  const messages = (req.body && req.body.messages) || [];
+  if (!Array.isArray(messages) || messages.length === 0) {
+    return res.status(400).json({ error: 'no messages' });
+  }
 
   // Stream response from Claude
   const response = await fetch('https://api.anthropic.com/v1/messages', {
